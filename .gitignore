@@ -1,0 +1,15 @@
+# Build artifacts
+guest/build/
+target/
+
+# Keys
+pk.bin
+vk.bin
+proof.bin
+
+# IDE
+.vscode/
+.idea/
+
+# macOS
+.DS_Store

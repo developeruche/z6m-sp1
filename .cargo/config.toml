@@ -1,0 +1,18 @@
+[build]
+target = "riscv64im-unknown-none-elf"
+
+[target.riscv64im-unknown-none-elf]
+linker = "riscv-none-elf-gcc"
+rustflags = [
+    "-C", "link-arg=-march=rv64im",
+    "-C", "link-arg=-mabi=lp64",
+    "-C", "link-arg=-z",
+    "-C", "link-arg=norelro",
+    "-C", "link-arg=-nostartfiles",
+]
+
+[env]
+RUSTC_LINKER                     = "riscv-none-elf-ld"
+CC_riscv64im_succinct_zkvm_elf   = "riscv-none-elf-gcc"
+CXX_riscv64im_succinct_zkvm_elf  = "riscv-none-elf-g++"
+PKG_CONFIG_ALLOW_CROSS           = "1"
