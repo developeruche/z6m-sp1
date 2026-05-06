@@ -1,5 +1,5 @@
 # Build artifacts
-guest/build/
+guest-build/
 target/
 
 # Generated test inputs (create with `make mock-input` or `make real-input`)

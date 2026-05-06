@@ -3,24 +3,42 @@ SHELL  = /bin/bash
 
 NPROC   := $(shell nproc 2>/dev/null || sysctl -n hw.logicalcpu)
 PYTHON  := python3
-ROOT  := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+ROOT    := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+
+# ── Guest source (ere-guests submodule) ────────────────────────────────────────
+GUEST_SRC  := $(ROOT)/ere-guests/cpp/zkvm/sp1
+GUEST_BLD  := $(ROOT)/guest-build
+GUEST_ELF  := $(GUEST_BLD)/z6m_guest.elf
+
+# ── Toolchain file (from the submodule) ────────────────────────────────────────
+TOOLCHAIN  := $(GUEST_SRC)/cmake/riscv64im-sp1.cmake
 
 .PHONY: all guest prover execute prove verify setup mock-input real-input clean
 
 all: guest prover
 
-# ── Step 1: Build the RISC-V C++ guest ELF ────────────────────────────────────
+# ── Build the C++ guest ELF ────────────────────────────────────────────────────
+#
+# Sources are taken directly from the ere-guests submodule:
+#   ere-guests/cpp/zkvm/sp1/   (CMakeLists.txt, src/, cmake/, linker/)
+#
+# The ELF lands at guest-build/z6m_guest.elf and is embedded by the Rust
+# prover via include_elf!("z6m_guest") in prover/build.rs.
 guest:
-	cmake -S $(ROOT)/guest -B $(ROOT)/guest/build \
-		-DCMAKE_TOOLCHAIN_FILE=$(ROOT)/guest/cmake/riscv64im-sp1.cmake \
+	@if [ ! -f "$(GUEST_SRC)/CMakeLists.txt" ]; then \
+	    echo "ERROR: submodule not initialised. Run:"; \
+	    echo "  git submodule update --init --recursive"; \
+	    exit 1; \
+	fi
+	cmake -S $(GUEST_SRC) -B $(GUEST_BLD) \
+		-DCMAKE_TOOLCHAIN_FILE=$(TOOLCHAIN) \
 		-DCMAKE_BUILD_TYPE=Release
-	cmake --build $(ROOT)/guest/build -j$(NPROC)
-	@echo "Guest ELF: $(ROOT)/guest/build/z6m_guest.elf"
+	cmake --build $(GUEST_BLD) -j$(NPROC)
+	@echo "Guest ELF: $(GUEST_ELF)"
 
-# ── Step 2: Build the Rust SP1 prover host ────────────────────────────────────
-# Requires the guest ELF to already exist (build.rs will fail otherwise).
+# ── Build the Rust SP1 host prover ─────────────────────────────────────────────
 prover: guest
-	cargo build --release --manifest-path $(ROOT)/Cargo.toml
+	cargo build --release --manifest-path $(ROOT)/prover/Cargo.toml
 	@echo "Prover binary: $(ROOT)/target/release/z6m_cpp_prover"
 
 # ── Convenience targets ────────────────────────────────────────────────────────
@@ -31,23 +49,18 @@ execute: prover
 	$(ROOT)/target/release/z6m_cpp_prover execute --input $(INPUT)
 
 # Generate a proof
-# Usage: make prove INPUT=path/to/input.bin [OUTPUT=proof.bin] [PROOF_TYPE=compressed]
+# Usage: make prove INPUT=path/to/input.bin [OUTPUT=proof.bin] [PROOF_TYPE=core]
 prove: prover
 	$(ROOT)/target/release/z6m_cpp_prover prove \
 		--input $(INPUT) \
 		--output $(or $(OUTPUT),proof.bin) \
-		--proof-type $(or $(PROOF_TYPE),compressed)
+		--mode $(or $(PROOF_TYPE),core)
 
 # Verify a proof
-# Usage: make verify [PROOF=proof.bin] [VK=vk.bin]
+# Usage: make verify [PROOF=proof.bin]
 verify: prover
 	$(ROOT)/target/release/z6m_cpp_prover verify \
-		--proof $(or $(PROOF),proof.bin) \
-		--vk $(or $(VK),vk.bin)
-
-# Generate + save proving and verifying keys
-setup: prover
-	$(ROOT)/target/release/z6m_cpp_prover setup
+		--proof $(or $(PROOF),proof.bin)
 
 # ── Test input generation ─────────────────────────────────────────────────────
 
@@ -64,5 +77,5 @@ real-input:
 		--out $(or $(OUT),$(ROOT)/real_input.bin)
 
 clean:
-	rm -rf $(ROOT)/guest/build $(ROOT)/target
+	rm -rf $(GUEST_BLD) $(ROOT)/target
 	rm -f $(ROOT)/mock_input.bin $(ROOT)/real_input.bin

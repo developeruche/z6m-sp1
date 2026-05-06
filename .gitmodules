@@ -1,0 +1,4 @@
+[submodule "ere-guests"]
+	path = ere-guests
+	url = https://github.com/developeruche/ere-guests.git
+	branch = feat/zilkworm
