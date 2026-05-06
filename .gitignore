@@ -2,10 +2,15 @@
 guest/build/
 target/
 
-# Keys
+# Generated test inputs (create with `make mock-input` or `make real-input`)
+mock_input.bin
+real_input.bin
+*.bin
+*.proof
+
+# Keys (large, machine-generated)
 pk.bin
 vk.bin
-proof.bin
 
 # IDE
 .vscode/
@@ -13,4 +18,4 @@ proof.bin
 
 # macOS
 .DS_Store
-mock_input.bin
+**/.DS_Store

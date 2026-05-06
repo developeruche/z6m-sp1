@@ -117,17 +117,15 @@ set_target_properties(z6m_guest PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
 
-# Locate objcopy from the same xPack bin dir as the compiler.
-# We cannot rely on PATH for xPack tools, so derive the path from the
-# compiler executable that the toolchain file already found.
-get_filename_component(_RISCV_BIN "${CMAKE_C_COMPILER}" DIRECTORY)
-set(OBJCOPY "${_RISCV_BIN}/riscv-none-elf-objcopy")
-if(NOT EXISTS "${OBJCOPY}")
-    message(FATAL_ERROR "riscv-none-elf-objcopy not found in ${_RISCV_BIN}")
+# CMAKE_OBJCOPY is set to riscv-none-elf-objcopy by the toolchain file.
+# Use it directly (same pattern as ere-guests/cpp).
+if(NOT CMAKE_OBJCOPY)
+    message(FATAL_ERROR "CMAKE_OBJCOPY not set — ensure the RISC-V toolchain file is loaded.")
 endif()
 
 add_custom_command(TARGET z6m_guest POST_BUILD
-    COMMAND ${OBJCOPY} -O binary
+    COMMAND ${CMAKE_OBJCOPY} -O binary
         "$<TARGET_FILE:z6m_guest>" "${CMAKE_BINARY_DIR}/z6m_guest.bin"
-    COMMENT "Creating flat binary"
+    COMMENT "Creating flat binary z6m_guest.bin"
 )
+
