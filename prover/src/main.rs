@@ -62,7 +62,6 @@ async fn main() -> Result<()> {
     let args = Args::parse();
 
     match args.command {
-        // ── Execute (no proof) ─────────────────────────────────────────────
         Command::Execute { input } => {
             let stdin = build_stdin(&input)?;
             let prover = make_cpu_prover().await;
@@ -80,11 +79,9 @@ async fn main() -> Result<()> {
             println!("new_payload_request_root : 0x{}", hex::encode(root));
             println!("successful_validation    : {}", valid != 0);
             println!("total cycles             : {}", report.total_instruction_count());
-            // bytes32() returns a hex String (e.g. "0xabcd...")
             println!("vkey hash                : {}", pk.verifying_key().bytes32());
         }
 
-        // ── Prove ──────────────────────────────────────────────────────────
         Command::Prove { input, output, mode } => {
             let stdin = build_stdin(&input)?;
             let prover = make_cpu_prover().await;
@@ -115,7 +112,6 @@ async fn main() -> Result<()> {
             println!("vkey hash : {}", pk.verifying_key().bytes32());
         }
 
-        // ── Verify ────────────────────────────────────────────────────────
         Command::Verify { proof } => {
             let proof = SP1ProofWithPublicValues::load(&proof)
                 .map_err(|e| eyre!("load proof: {e}"))?;
