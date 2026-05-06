@@ -1,16 +1,11 @@
-[build]
-target = "riscv64im-unknown-none-elf"
+# NOTE: This .cargo/config.toml only sets cross-compilation settings for
+# building the RISC-V guest ELF via CMake (see Makefile `make guest` target).
+# The Rust prover host builds with the host native target (no override here).
+#
+# If you need to build both from a single `cargo build` in future, move
+# these settings into a subdirectory .cargo/config.toml scoped to the guest.
 
-[target.riscv64im-unknown-none-elf]
-linker = "riscv-none-elf-gcc"
-rustflags = [
-    "-C", "link-arg=-march=rv64im",
-    "-C", "link-arg=-mabi=lp64",
-    "-C", "link-arg=-z",
-    "-C", "link-arg=norelro",
-    "-C", "link-arg=-nostartfiles",
-]
-
+# Environment variables for C/C++ cross-compilation in Rust build scripts.
 [env]
 RUSTC_LINKER                     = "riscv-none-elf-ld"
 CC_riscv64im_succinct_zkvm_elf   = "riscv-none-elf-gcc"

@@ -31,6 +31,10 @@ add_compile_definitions(SP1)
 set(SILKWORM_MAIN_DIR "${zilkworm_SOURCE_DIR}")
 set(SW_BIN "${CMAKE_BINARY_DIR}/zilkworm")
 
+# sp1_syscalls.hpp is included by evmone + zilk_core when SP1 is defined.
+# It must be on the global include path BEFORE any subdirectory is added.
+include_directories("${CMAKE_CURRENT_SOURCE_DIR}/src/include")
+
 add_subdirectory("${zilkworm_SOURCE_DIR}/third_party" "${SW_BIN}/third_party")
 add_subdirectory("${zilkworm_SOURCE_DIR}/zilk_core"   "${SW_BIN}/zilk_core")
 
@@ -113,7 +117,15 @@ set_target_properties(z6m_guest PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
 
-find_program(OBJCOPY riscv-none-elf-objcopy REQUIRED)
+# Locate objcopy from the same xPack bin dir as the compiler.
+# We cannot rely on PATH for xPack tools, so derive the path from the
+# compiler executable that the toolchain file already found.
+get_filename_component(_RISCV_BIN "${CMAKE_C_COMPILER}" DIRECTORY)
+set(OBJCOPY "${_RISCV_BIN}/riscv-none-elf-objcopy")
+if(NOT EXISTS "${OBJCOPY}")
+    message(FATAL_ERROR "riscv-none-elf-objcopy not found in ${_RISCV_BIN}")
+endif()
+
 add_custom_command(TARGET z6m_guest POST_BUILD
     COMMAND ${OBJCOPY} -O binary
         "$<TARGET_FILE:z6m_guest>" "${CMAKE_BINARY_DIR}/z6m_guest.bin"

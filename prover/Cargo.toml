@@ -9,15 +9,14 @@ path = "src/main.rs"
 
 [dependencies]
 sp1-sdk = { git = "https://github.com/erigontech/sp1.git", branch = "erigon/patches-v6.0.2", features = ["profiling"] }
-clap        = { version = "4.0", features = ["derive"] }
-eyre        = "0.6"
-tracing     = "0.1"
+clap    = { version = "4", features = ["derive"] }
+eyre    = "0.6"
+tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
-tokio       = { version = "1", features = ["full"] }
-serde       = { version = "1", features = ["derive"] }
-serde_json  = "1"
-hex         = "0.4"
-alloy-primitives = "1.0"
+tokio   = { version = "1", features = ["full"] }
+hex     = "0.4"
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [build-dependencies]
 sp1-build = { git = "https://github.com/erigontech/sp1.git", branch = "erigon/patches-v6.0.2" }
