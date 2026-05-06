@@ -1,10 +1,11 @@
 SHELL  = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
-NPROC := $(shell nproc 2>/dev/null || sysctl -n hw.logicalcpu)
+NPROC   := $(shell nproc 2>/dev/null || sysctl -n hw.logicalcpu)
+PYTHON  := python3
 ROOT  := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
-.PHONY: all guest prover execute prove verify setup clean
+.PHONY: all guest prover execute prove verify setup mock-input real-input clean
 
 all: guest prover
 
@@ -48,5 +49,20 @@ verify: prover
 setup: prover
 	$(ROOT)/target/release/z6m_cpp_prover setup
 
+# ── Test input generation ─────────────────────────────────────────────────────
+
+# Minimal synthetic SSZ input (no Ethereum node needed)
+mock-input:
+	$(PYTHON) $(ROOT)/gen_mock_input.py --out $(ROOT)/mock_input.bin
+	@echo "Generated mock_input.bin"
+
+# Real block from EF BlockchainTest fixtures (no Ethereum node needed)
+# Usage: make real-input [FIXTURE=path/to/Test.json] [OUT=real_input.bin]
+real-input:
+	$(PYTHON) $(ROOT)/ef_test_to_ssz.py \
+		$(if $(FIXTURE),--fixture $(FIXTURE)) \
+		--out $(or $(OUT),$(ROOT)/real_input.bin)
+
 clean:
 	rm -rf $(ROOT)/guest/build $(ROOT)/target
+	rm -f $(ROOT)/mock_input.bin $(ROOT)/real_input.bin
